@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+
+{% block title %}Batch {{ batch.batch_number }} – FoodVault{% endblock %}
+{% block page_heading %}Batch Lifecycle Details{% endblock %}
+
+{% block content %}
+<!-- Top Navigation Breadcrumb & Actions -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <a href="{{ url_for('inventory') }}" class="text-decoration-none text-muted small">
+      <i class="bi bi-arrow-left"></i> Back to Inventory
+    </a>
+    <h3 class="fw-bold mb-0 text-dark">
+      Batch <span class="text-success">{{ batch.batch_number }}</span>
+      <span class="badge-status {{ batch.status_info.badge_class }} ms-2" style="font-size: 12px;">
+        <i class="bi {{ batch.status_info.icon }}"></i> {{ batch.freshness_status }}
+      </span>
+    </h3>
+  </div>
+
+  <div class="d-flex gap-2 flex-wrap">
+    <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#storageLogModal">
+      <i class="bi bi-thermometer-half"></i> Log Storage Condition
+    </button>
+    <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#disposalModal">
+      <i class="bi bi-trash3"></i> Log Disposal
+    </button>
+    <a href="{{ url_for('edit_batch_view', batch_id=batch.id) }}" class="btn btn-fp-primary btn-sm">
+      <i class="bi bi-pencil"></i> Edit Batch
+    </a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- LEFT COLUMN: Product & Lifecycle Details -->
+  <div class="col-12 col-lg-8">
+    <!-- Lifecycle Card -->
+    <div class="fp-card mb-3">
+      <div class="fp-card-header">
+        <h4 class="fp-card-title">
+          <i class="bi bi-info-circle text-success"></i> Batch &amp; Product Specification
+        </h4>
+        <span class="badge bg-light text-dark border">{{ batch.category }}</span>
+      </div>
+      <div class="fp-card-body">
+        <div class="row g-3">
+          <div class="col-12 col-sm-6">
+            <span class="text-muted small d-block">Product Name</span>
+            <span class="fw-bold fs-5 text-dark">{{ batch.product_name }}</span>
+          </div>
+
+          <div class="col-12 col-sm-6">
+            <span class="text-muted small d-block">Current Available Stock</span>
+            <span class="fw-bold fs-5 text-success">{{ batch.quantity }} <small class="text-muted fw-normal">units</small></span>
+          </div>
+
+          <div class="col-6 col-sm-4">
+            <span class="text-muted small d-block">Storage Type</span>
+            <span class="fw-semibold text-dark">{{ batch.storage_type }}</span>
+          </div>
+
+          <div class="col-6 col-sm-4">
+            <span class="text-muted small d-block">Current Condition</span>
+            <span class="badge {% if batch.storage_condition == 'Temperature Excursion' %}badge-storage-excursion{% elif batch.storage_condition == 'Needs Inspection' %}badge-storage-inspection{% else %}badge-storage-normal{% endif %}">
+              {{ batch.storage_condition }}
+            </span>
+          </div>
+
+          <div class="col-12 col-sm-4">
+            <span class="text-muted small d-block">Reference Guideline</span>
+            <span class="small fw-semibold text-muted">{{ temp_guideline }}</span>
+          </div>
+
+          {% if batch.product_description %}
+            <div class="col-12 mt-2 pt-2 border-top">
+              <span class="text-muted small d-block">Product Description</span>
+              <p class="text-dark small mb-0">{{ batch.product_description }}</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Shelf-Life Analytics Card -->
+    <div class="fp-card mb-3">
+      <div class="fp-card-header">
+        <h4 class="fp-card-title">
+          <i class="bi bi-clock-history text-success"></i> Shelf-Life Analytics &amp; Date Timeline
+        </h4>
+        <span class="badge {{ batch.status_info.badge_class }}">{{ batch.shelf_life_display }}</span>
+      </div>
+      <div class="fp-card-body">
+        <div class="row g-3 mb-3">
+          <div class="col-4">
+            <span class="text-muted small d-block">Manufacturing Date</span>
+            <span class="fw-semibold small">{{ batch.manufacturing_date or 'Not recorded' }}</span>
+          </div>
+          <div class="col-4">
+            <span class="text-muted small d-block">Packaging Date</span>
+            <span class="fw-semibold small">{{ batch.packaging_date }}</span>
+          </div>
+          <div class="col-4">
+            <span class="text-muted small d-block">Expiry Date</span>
+            <span class="fw-bold text-dark small">{{ batch.expiry_date }}</span>
+          </div>
+        </div>
+
+        <!-- Shelf Life Progress Bar -->
+        {% if batch.shelf_life_elapsed_pct is not none %}
+          <div class="p-3 bg-light rounded-3 mb-3 border">
+            <div class="d-flex justify-content-between align-items-center mb-1 small">
+              <span class="fw-semibold text-muted">Freshness Timeline</span>
+              <span class="fw-bold text-dark">{{ batch.shelf_life_elapsed_pct }}% Elapsed</span>
+            </div>
+            <div class="progress" style="height: 8px;">
+              <div class="progress-bar {% if batch.freshness_status == 'FRESH' %}bg-success{% elif batch.freshness_status == 'USE SOON' %}bg-warning{% elif batch.freshness_status == 'CRITICAL' %}bg-danger{% else %}bg-dark{% endif %}" 
+                   role="progressbar" 
+                   style="width: {{ batch.shelf_life_elapsed_pct }}%;"></div>
+            </div>
+            <div class="d-flex justify-content-between text-muted mt-2 flex-wrap" style="font-size: 11px;">
+              <span>Packaged: {{ batch.packaging_date }}</span>
+              <span>Safe Window: {{ batch.total_shelf_days }} days</span>
+              <span>Expires: {{ batch.expiry_date }}</span>
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- Operational Action Advice -->
+        <div class="alert alert-light border d-flex gap-3 align-items-start mb-0">
+          <i class="bi bi-lightbulb-fill text-warning fs-5"></i>
+          <div>
+            <div class="fw-bold text-dark small">Operational Inventory Recommendation:</div>
+            <div class="small text-muted">{{ batch.status_info.recommendation }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Storage Condition History -->
+    <div class="fp-card">
+      <div class="fp-card-header">
+        <h4 class="fp-card-title">
+          <i class="bi bi-journal-text text-success"></i> Storage Condition Logs
+        </h4>
+        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#storageLogModal">
+          <i class="bi bi-plus-lg"></i> Record Check
+        </button>
+      </div>
+      <div class="fp-card-body p-0">
+        {% if storage_logs %}
+          <div class="table-responsive">
+            <table class="table table-hover table-fp mb-0">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Observed Temp</th>
+                  <th>Condition Status</th>
+                  <th>Observation Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for log in storage_logs %}
+                  <tr>
+                    <td class="text-muted">{{ log.observation_date }}</td>
+                    <td>
+                      {% if log.observed_temperature is not none %}
+                        <strong>{{ log.observed_temperature }}°C</strong>
+                      {% else %}
+                        <span class="text-muted">Not recorded</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <span class="badge {% if log.condition == 'Temperature Excursion' %}badge-storage-excursion{% elif log.condition == 'Needs Inspection' %}badge-storage-inspection{% else %}badge-storage-normal{% endif %}">
+                        {{ log.condition }}
+                      </span>
+                    </td>
+                    <td class="small text-muted">{{ log.notes or 'No notes logged.' }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-center py-4 text-muted small">
+            <i class="bi bi-thermometer d-block fs-3 mb-1 text-secondary"></i>
+            No storage condition observations logged yet. Click "Record Check" to log temperature checks.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN: QR Smart Packaging & Public Verification -->
+  <div class="col-12 col-lg-4">
+    <!-- QR Card -->
+    <div class="fp-card text-center mb-3">
+      <div class="fp-card-header justify-content-center">
+        <h4 class="fp-card-title">
+          <i class="bi bi-qr-code text-success"></i> Smart Packaging QR Code
+        </h4>
+      </div>
+      <div class="fp-card-body">
+        <p class="text-muted small mb-3">
+          Unique digital barcode generated for batch <strong>{{ batch.batch_number }}</strong>. Scannable by consumers &amp; retailers.
+        </p>
+
+        <div class="my-3">
+          <img src="{{ url_for('static', filename='qr_codes/' ~ batch.batch_number ~ '.png') }}" 
+               alt="QR Code for Batch {{ batch.batch_number }}" 
+               class="qr-preview-img img-fluid">
+        </div>
+
+        <div class="d-grid gap-2 mt-4">
+          <a href="{{ url_for('download_qr', batch_number=batch.batch_number) }}" class="btn btn-fp-primary btn-sm">
+            <i class="bi bi-download"></i> Download QR Image (.PNG)
+          </a>
+          <a href="{{ url_for('public_batch_info', batch_number=batch.batch_number) }}" target="_blank" class="btn btn-fp-outline btn-sm">
+            <i class="bi bi-box-arrow-up-right"></i> Open Public Verification Portal
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Food Safety Advisory Box -->
+    <div class="p-3 bg-white rounded-3 border shadow-sm">
+      <h6 class="fw-bold text-dark mb-1 small">
+        <i class="bi bi-shield-lock-fill text-success"></i> Consumer Verification Portal
+      </h6>
+      <p class="text-muted small mb-0">
+        The public packaging URL exposes verified shelf-life and storage instructions for consumers. Internal stock quantities, margins, and administrator controls are completely safeguarded.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 1: RECORD STORAGE LOG -->
+<div class="modal fade" id="storageLogModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('log_storage_condition', batch_id=batch.id) }}">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold text-dark">
+            <i class="bi bi-thermometer-half text-success me-2"></i> Record Storage Condition
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Batch</label>
+            <input type="text" class="form-control bg-light" value="{{ batch.batch_number }} – {{ batch.product_name }}" readonly>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold">Observed Temperature (°C)</label>
+              <input type="number" step="0.1" name="observed_temperature" class="form-control" placeholder="e.g. 3.5">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold">Observation Date</label>
+              <input type="date" name="observation_date" class="form-control" value="{{ today_date }}" required>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Storage Condition</label>
+            <select name="condition" class="form-select" required>
+              <option value="Normal">Normal (Within specifications)</option>
+              <option value="Temperature Excursion">Temperature Excursion (Out of range)</option>
+              <option value="Needs Inspection">Needs Inspection (Seal or sensory check)</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Observation Notes</label>
+            <textarea name="notes" class="form-control" rows="2" placeholder="e.g. Chiller defrost cycle check completed."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-fp-primary btn-sm">Save Observation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 2: RECORD DISPOSAL -->
+<div class="modal fade" id="disposalModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('log_disposal', batch_id=batch.id) }}">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold text-danger">
+            <i class="bi bi-trash3-fill me-2"></i> Log Inventory Disposal
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Product &amp; Batch</label>
+            <input type="text" class="form-control bg-light" value="{{ batch.product_name }} ({{ batch.batch_number }})" readonly>
+            <div class="form-text">Current stock: {{ batch.quantity }} units.</div>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold">Quantity to Dispose <span class="text-danger">*</span></label>
+              <input type="number" name="quantity_disposed" class="form-control" min="1" max="{{ batch.quantity }}" placeholder="e.g. 5" required>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold">Disposal Date <span class="text-danger">*</span></label>
+              <input type="date" name="disposal_date" class="form-control" value="{{ today_date }}" required>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Disposal Reason <span class="text-danger">*</span></label>
+            <select name="disposal_reason" class="form-select" required>
+              <option value="Past Expiry Date - Retail clearance expired">Past Expiry Date - Retail clearance expired</option>
+              <option value="Damaged Packaging / Puncture">Damaged Packaging / Puncture</option>
+              <option value="Cold Chain Failure / Temperature Excursion">Cold Chain Failure / Temperature Excursion</option>
+              <option value="Sensory Quality Degradation">Sensory Quality Degradation</option>
+              <option value="Commercial Food Donation / Write-off">Commercial Food Donation / Write-off</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger btn-sm">Confirm Disposal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block title %}Settings & Preferences – FoodVault{% endblock %}
+{% block page_heading %}Application Settings{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- LEFT COLUMN: Settings Tabs Navigation -->
+  <div class="col-lg-3 col-md-4">
+    <div class="fp-card p-2 sticky-top" style="top: 85px;">
+      <div class="nav flex-column nav-pills" id="settings-tab" role="tablist">
+        <button class="nav-link text-start active py-3 px-3 rounded-2 fw-semibold mb-1" id="tab-preferences-btn" data-bs-toggle="pill" data-bs-target="#tab-preferences" type="button" role="tab">
+          <i class="bi bi-sliders me-2 text-success"></i> Application Preferences
+        </button>
+        <button class="nav-link text-start py-3 px-3 rounded-2 fw-semibold mb-1" id="tab-shelflife-btn" data-bs-toggle="pill" data-bs-target="#tab-shelflife" type="button" role="tab">
+          <i class="bi bi-clock-history me-2 text-warning"></i> Shelf-Life Rules
+        </button>
+        {% if current_user and current_user.role == 'ADMIN' %}
+          <button class="nav-link text-start py-3 px-3 rounded-2 fw-semibold mb-1" id="tab-system-btn" data-bs-toggle="pill" data-bs-target="#tab-system" type="button" role="tab">
+            <i class="bi bi-cpu me-2 text-primary"></i> System Information
+          </button>
+        {% endif %}
+        <a href="{{ url_for('profile_view') }}" class="nav-link text-start py-3 px-3 rounded-2 fw-semibold text-secondary">
+          <i class="bi bi-person-circle me-2"></i> Account &amp; Profile <i class="bi bi-arrow-up-right small float-end"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN: Tab Contents -->
+  <div class="col-lg-9 col-md-8">
+    <div class="tab-content" id="settings-tabContent">
+
+      <!-- SECTION B: Application Preferences -->
+      <div class="tab-pane fade show active" id="tab-preferences" role="tabpanel">
+        <div class="fp-card">
+          <div class="fp-card-header">
+            <h4 class="fp-card-title">
+              <i class="bi bi-sliders text-success"></i> Display &amp; Operational Preferences
+            </h4>
+            <span class="badge bg-light text-dark border">User Config</span>
+          </div>
+          <div class="fp-card-body">
+            <form method="POST" action="{{ url_for('settings_view') }}">
+              <!-- Theme Selection -->
+              <div class="mb-4">
+                <label class="form-label fw-semibold text-dark">Theme Mode</label>
+                <div class="row g-2">
+                  <div class="col-sm-6">
+                    <label class="p-3 border rounded-3 d-flex align-items-center gap-3 cursor-pointer w-100 bg-white">
+                      <input type="radio" name="theme" value="light" checked class="form-check-input mt-0">
+                      <div>
+                        <div class="fw-bold text-dark">Clean FoodVault Light</div>
+                        <div class="small text-muted">Fresh white, emerald and forest green palette</div>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Date Format Selection -->
+              <div class="mb-4">
+                <label class="form-label fw-semibold text-dark">Date Display Format</label>
+                <div class="row g-2">
+                  <div class="col-sm-4">
+                    <select name="date_format" class="form-select">
+                      <option value="YYYY-MM-DD" {% if settings.date_format == 'YYYY-MM-DD' %}selected{% endif %}>YYYY-MM-DD (ISO Standard)</option>
+                      <option value="DD/MM/YYYY" {% if settings.date_format == 'DD/MM/YYYY' %}selected{% endif %}>DD/MM/YYYY (Day First)</option>
+                      <option value="MM/DD/YYYY" {% if settings.date_format == 'MM/DD/YYYY' %}selected{% endif %}>MM/DD/YYYY (US Format)</option>
+                      <option value="Full" {% if settings.date_format == 'Full' %}selected{% endif %}>Full Text (e.g. Nov 28, 2026)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-text">Controls how timestamps and batch expiry dates render in tables.</div>
+              </div>
+
+              <!-- Expiry Alert Threshold -->
+              <div class="mb-4">
+                <label class="form-label fw-semibold text-dark">Upcoming Expiry Warning Window (Days)</label>
+                <div class="row g-2">
+                  <div class="col-sm-4">
+                    <input type="number" name="alert_days_threshold" class="form-control" value="{{ settings.alert_days_threshold or 7 }}" min="3" max="30">
+                  </div>
+                </div>
+                <div class="form-text">Batches expiring within this window will be flagged under Approaching Expiry.</div>
+              </div>
+
+              <!-- Notifications -->
+              <div class="mb-4">
+                <label class="form-label fw-semibold text-dark">Notification Toggles</label>
+                <div class="form-check form-switch mb-2">
+                  <input class="form-check-input" type="checkbox" name="in_app_alerts" id="inAppAlerts" {% if settings.in_app_alerts %}checked{% endif %}>
+                  <label class="form-check-label" for="inAppAlerts">Enable In-App Expiry Bell Counters &amp; Badges</label>
+                </div>
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" name="email_notifications" id="emailNotifs" {% if settings.email_notifications %}checked{% endif %}>
+                  <label class="form-check-label" for="emailNotifs">Store Manager Weekly Freshness Audit Digest</label>
+                </div>
+              </div>
+
+              <div class="mt-4 pt-3 border-top text-end">
+                <button type="submit" class="btn btn-fp-primary">
+                  <i class="bi bi-check2"></i> Save Application Preferences
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION C: Shelf-Life Classification Rules -->
+      <div class="tab-pane fade" id="tab-shelflife" role="tabpanel">
+        <div class="fp-card">
+          <div class="fp-card-header">
+            <h4 class="fp-card-title">
+              <i class="bi bi-clock-history text-warning"></i> Operational Shelf-Life Rules
+            </h4>
+            <span class="badge bg-light text-dark border">Engine Reference</span>
+          </div>
+          <div class="fp-card-body">
+            <p class="text-muted small">
+              FoodVault utilizes a centralized algorithmic calculation to classify stock into operational inventory tiers.
+            </p>
+
+            <div class="list-group list-group-flush mb-4">
+              <!-- Tier 1: Fresh -->
+              <div class="list-group-item p-3 border rounded-3 mb-2 bg-light">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="badge-status badge-fresh">FRESH</span>
+                  <strong class="text-dark">More than 3 days remaining (&gt; 3d)</strong>
+                </div>
+                <p class="small text-muted mb-0">
+                  Optimal commercial freshness. Batches operate under standard warehouse storage rotation and regular display shelf layout.
+                </p>
+              </div>
+
+              <!-- Tier 2: Use Soon -->
+              <div class="list-group-item p-3 border rounded-3 mb-2 bg-light">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="badge-status badge-use-soon">USE SOON</span>
+                  <strong class="text-dark">2 to 3 days remaining (2–3d)</strong>
+                </div>
+                <p class="small text-muted mb-0">
+                  Priority rotation window. Batches must be moved forward in FEFO queues and placed at front-of-shelf for prompt sale.
+                </p>
+              </div>
+
+              <!-- Tier 3: Critical -->
+              <div class="list-group-item p-3 border rounded-3 mb-2 bg-light">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="badge-status badge-critical">CRITICAL</span>
+                  <strong class="text-dark">0 to 1 day remaining (0–1d)</strong>
+                </div>
+                <p class="small text-muted mb-0">
+                  Immediate action required. Batches expiring today (0 days) or tomorrow (1 day) should receive dynamic promotional markdowns or emergency dispatch.
+                </p>
+              </div>
+
+              <!-- Tier 4: Expired -->
+              <div class="list-group-item p-3 border rounded-3 bg-light">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="badge-status badge-expired">EXPIRED</span>
+                  <strong class="text-dark">Expiry date has passed (&lt; 0d)</strong>
+                </div>
+                <p class="small text-muted mb-0">
+                  Expired commercial stock. Automated exclusion from FEFO distribution. Requires immediate removal, quarantine, and logged disposal.
+                </p>
+              </div>
+            </div>
+
+            <div class="alert alert-light border small text-muted mb-0">
+              <i class="bi bi-info-circle-fill text-success me-1"></i>
+              <strong>Regulatory Notice:</strong> These operational alert classifications are business inventory rotation tools designed to prevent retail shrink, not laboratory microbiological sterility tests.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION D: System Information (Admin Only) -->
+      {% if current_user and current_user.role == 'ADMIN' %}
+        <div class="tab-pane fade" id="tab-system" role="tabpanel">
+          <div class="fp-card">
+            <div class="fp-card-header">
+              <h4 class="fp-card-title">
+                <i class="bi bi-cpu text-primary"></i> System Specifications &amp; Audit
+              </h4>
+              <span class="badge bg-primary-subtle text-primary border border-primary">Admin Telemetry</span>
+            </div>
+            <div class="fp-card-body">
+              <div class="table-responsive">
+                <table class="table table-bordered table-sm small mb-4">
+                  <tbody>
+                    <tr>
+                      <th class="w-35 bg-light text-muted">Platform Name</th>
+                      <td class="fw-bold text-dark">FoodVault – A Smart Shelf Life Management System</td>
+                    </tr>
+                    <tr>
+                      <th class="bg-light text-muted">Software Release</th>
+                      <td>{{ system_stats.app_version }}</td>
+                    </tr>
+                    <tr>
+                      <th class="bg-light text-muted">Database Engine</th>
+                      <td>{{ system_stats.db_path }}</td>
+                    </tr>
+                    <tr>
+                      <th class="bg-light text-muted">Enforced Constraints</th>
+                      <td>SQLite Foreign Keys Enabled (`PRAGMA foreign_keys = ON;`)</td>
+                    </tr>
+                    <tr>
+                      <th class="bg-light text-muted">Total Registered Users</th>
+                      <td><strong>{{ system_stats.total_users }} accounts</strong></td>
+                    </tr>
+                    <tr>
+                      <th class="bg-light text-muted">Active Catalog Products</th>
+                      <td>{{ system_stats.total_products }} products</td>
+                    </tr>
+                    <tr>
+                      <th class="bg-light text-muted">Tracked Inventory Batches</th>
+                      <td>{{ system_stats.total_batches }} batches</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="d-flex gap-2">
+                <a href="{{ url_for('user_management') }}" class="btn btn-fp-outline btn-sm">
+                  <i class="bi bi-people-fill"></i> Manage User Accounts
+                </a>
+                <a href="{{ url_for('seed_demo_data') }}" class="btn btn-outline-warning btn-sm" onclick="return confirm('Re-calibrate database with relative dates to today?')">
+                  <i class="bi bi-arrow-clockwise"></i> Re-Calibrate Demo Data
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+{% endblock %}

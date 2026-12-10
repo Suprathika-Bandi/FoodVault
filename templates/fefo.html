@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}FEFO Management – FoodVault{% endblock %}
+{% block page_heading %}FEFO (First Expiry, First Out) Rotation{% endblock %}
+
+{% block content %}
+<!-- Explanatory Header Banner -->
+<div class="row mb-3">
+  <div class="col-12">
+    <div class="p-3 rounded-3 border bg-white shadow-sm">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+        <div>
+          <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-1 bg-success-subtle text-success border border-success-subtle">
+            <i class="bi bi-arrow-down-up"></i>
+            <span style="font-size: 11px; font-weight: 700;">Smart FEFO Rotation Engine</span>
+          </div>
+          <h4 class="fw-bold mb-1 text-dark fs-5">First Expiry, First Out (FEFO) Dispatch Queue</h4>
+          <p class="text-muted mb-0 small">
+            FoodVault automatically sorts active batches by earliest expiration date. Always dispatch <strong>Priority 1</strong> stock first before newer stock to minimize inventory write-offs. Expired batches are automatically segregated from distribution.
+          </p>
+        </div>
+
+        <a href="{{ url_for('inventory') }}" class="btn btn-fp-outline btn-sm">
+          <i class="bi bi-boxes"></i> All Inventory
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FEFO Product Group Cards -->
+{% if fefo_products %}
+  <div class="row g-3">
+    {% for prod in fefo_products %}
+      <div class="col-12">
+        <div class="fp-card">
+          <div class="fp-card-header bg-light">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span class="badge bg-success rounded-circle p-1"> </span>
+              <h5 class="fp-card-title mb-0">
+                {{ prod.product_name }}
+              </h5>
+              <span class="badge bg-white text-dark border">{{ prod.category }}</span>
+              <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ prod.storage_type }}</span>
+            </div>
+
+            <div class="text-muted small">
+              Total Active Stock: <strong class="text-dark">{{ prod.total_available_qty }} units</strong> across {{ prod.batches|length }} batch(es)
+            </div>
+          </div>
+
+          <div class="fp-card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-hover table-fp mb-0">
+                <thead>
+                  <tr>
+                    <th style="width: 140px;">FEFO Priority</th>
+                    <th>Batch Number</th>
+                    <th>Available Qty</th>
+                    <th>Expiry Date</th>
+                    <th>Remaining Shelf Life</th>
+                    <th>Storage Status</th>
+                    <th>Operational Advice</th>
+                    <th class="text-end" style="width: 180px;">Dispatch Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for b in prod.batches %}
+                    <tr class="{% if b.fefo_priority == 1 %}table-light fw-medium{% endif %}">
+                      <!-- Priority Badge -->
+                      <td>
+                        {% if b.fefo_priority == 1 %}
+                          <span class="fefo-badge fefo-p1">
+                            <i class="bi bi-fire"></i> Priority 1 (First)
+                          </span>
+                        {% elif b.fefo_priority == 2 %}
+                          <span class="fefo-badge fefo-p2">
+                            <i class="bi bi-clock"></i> Priority 2 (Next)
+                          </span>
+                        {% else %}
+                          <span class="fefo-badge fefo-p3">
+                            <i class="bi bi-layers"></i> Priority {{ b.fefo_priority }} (Reserve)
+                          </span>
+                        {% endif %}
+                      </td>
+
+                      <!-- Batch ID -->
+                      <td>
+                        <a href="{{ url_for('batch_details', batch_id=b.id) }}" class="fw-bold text-success text-decoration-none">
+                          {{ b.batch_number }}
+                        </a>
+                      </td>
+
+                      <!-- Quantity -->
+                      <td>
+                        <span class="badge bg-secondary-subtle text-secondary-emphasis fs-6">
+                          {{ b.quantity }}
+                        </span>
+                      </td>
+
+                      <!-- Expiry Date -->
+                      <td>
+                        <strong>{{ b.expiry_date }}</strong>
+                      </td>
+
+                      <!-- Remaining Shelf Life -->
+                      <td>
+                        <span class="badge-status {{ b.status_info.badge_class }}">
+                          <i class="bi {{ b.status_info.icon }}"></i>
+                          {{ b.shelf_life_display }}
+                        </span>
+                      </td>
+
+                      <!-- Storage Condition -->
+                      <td>
+                        <span class="badge {% if b.storage_condition == 'Temperature Excursion' %}badge-storage-excursion{% elif b.storage_condition == 'Needs Inspection' %}badge-storage-inspection{% else %}badge-storage-normal{% endif %}">
+                          {{ b.storage_condition }}
+                        </span>
+                      </td>
+
+                      <!-- Action Advice -->
+                      <td class="small text-muted">
+                        {{ b.fefo_advice }}
+                      </td>
+
+                      <!-- Quick Dispatch Form -->
+                      <td class="text-end">
+                        <form method="POST" action="{{ url_for('fefo_dispatch', batch_id=b.id) }}" class="d-inline-flex gap-1 align-items-center justify-content-end">
+                          <input type="number" name="dispatch_quantity" class="form-control form-control-sm text-center" style="width: 55px;" value="1" min="1" max="{{ b.quantity }}" title="Units to pick/sell">
+                          <button type="submit" class="btn btn-sm {% if b.fefo_priority == 1 %}btn-fp-primary{% else %}btn-outline-secondary{% endif %}" title="Pick and dispatch units">
+                            <i class="bi bi-box-arrow-right"></i> Pick
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="fp-card text-center py-5">
+    <div class="fp-card-body">
+      <i class="bi bi-boxes fs-1 text-muted d-block mb-3"></i>
+      <h4 class="fw-bold text-dark">No Active Batches Available in FEFO Queue</h4>
+      <p class="text-muted mb-3">All inventory is either depleted or past expiration. Register new batches to resume automated rotation.</p>
+      <a href="{{ url_for('add_product_and_batch') }}" class="btn btn-fp-primary">
+        <i class="bi bi-plus-lg"></i> Register New Batch
+      </a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

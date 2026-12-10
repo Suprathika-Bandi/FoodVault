@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory Batches – FoodVault{% endblock %}
+{% block page_heading %}Inventory Batches{% endblock %}
+
+{% block content %}
+<!-- Search and Filter Bar -->
+<div class="filter-bar">
+  <form method="GET" action="{{ url_for('inventory') }}" class="row g-2 align-items-center">
+    <!-- Search Query -->
+    <div class="col-12 col-md-3">
+      <div class="input-group">
+        <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+        <input type="text" name="search" class="form-control border-start-0" placeholder="Search batch or product..." value="{{ search_query }}">
+      </div>
+    </div>
+
+    <!-- Category Filter -->
+    <div class="col-6 col-md-2">
+      <select name="category" class="form-select">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Freshness Status Filter -->
+    <div class="col-6 col-md-2">
+      <select name="freshness" class="form-select">
+        <option value="">All Statuses</option>
+        <option value="FRESH" {% if selected_freshness == 'FRESH' %}selected{% endif %}>Fresh (&gt;3d)</option>
+        <option value="USE SOON" {% if selected_freshness == 'USE SOON' %}selected{% endif %}>Use Soon (2–3d)</option>
+        <option value="CRITICAL" {% if selected_freshness == 'CRITICAL' %}selected{% endif %}>Critical (0–1d)</option>
+        <option value="EXPIRED" {% if selected_freshness == 'EXPIRED' %}selected{% endif %}>Expired (&lt;0d)</option>
+      </select>
+    </div>
+
+    <!-- Storage Type Filter -->
+    <div class="col-6 col-md-2">
+      <select name="storage_type" class="form-select">
+        <option value="">All Storage Types</option>
+        {% for st in storage_types %}
+          <option value="{{ st }}" {% if selected_storage == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Sort Order -->
+    <div class="col-6 col-md-2">
+      <select name="sort_by" class="form-select">
+        <option value="expiry_asc" {% if selected_sort == 'expiry_asc' %}selected{% endif %}>Expiry: Earliest First</option>
+        <option value="expiry_desc" {% if selected_sort == 'expiry_desc' %}selected{% endif %}>Expiry: Latest First</option>
+        <option value="quantity_desc" {% if selected_sort == 'quantity_desc' %}selected{% endif %}>Quantity: Highest</option>
+        <option value="quantity_asc" {% if selected_sort == 'quantity_asc' %}selected{% endif %}>Quantity: Lowest</option>
+        <option value="batch_asc" {% if selected_sort == 'batch_asc' %}selected{% endif %}>Batch Number (A-Z)</option>
+      </select>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="col-12 col-md-1 d-flex gap-1 justify-content-end">
+      <button type="submit" class="btn btn-fp-primary w-100 px-2 justify-content-center" title="Apply Filters">
+        <i class="bi bi-filter"></i> Filter
+      </button>
+      {% if search_query or selected_category or selected_freshness or selected_storage or selected_sort != 'expiry_asc' %}
+        <a href="{{ url_for('inventory') }}" class="btn btn-outline-secondary px-2" title="Reset Filters">
+          <i class="bi bi-x-circle"></i>
+        </a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Inventory Table Card -->
+<div class="fp-card">
+  <div class="fp-card-header">
+    <div class="d-flex align-items-center gap-2">
+      <h3 class="fp-card-title">
+        <i class="bi bi-boxes text-success"></i> Batches in System
+      </h3>
+      <span class="badge bg-light text-dark border">{{ total_count }} Records Found</span>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('add_product_and_batch') }}" class="btn btn-fp-primary btn-sm">
+        <i class="bi bi-plus-lg"></i> Register New Batch
+      </a>
+    </div>
+  </div>
+
+  <div class="fp-card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover table-fp mb-0">
+        <thead>
+          <tr>
+            <th>Batch ID</th>
+            <th>Product Name</th>
+            <th>Category</th>
+            <th>Quantity</th>
+            <th>Packaging Date</th>
+            <th>Expiry Date</th>
+            <th>Remaining Shelf Life</th>
+            <th>Freshness Status</th>
+            <th>Storage Type</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in batches %}
+            <tr>
+              <td>
+                <a href="{{ url_for('batch_details', batch_id=b.id) }}" class="fw-bold text-success text-decoration-none">
+                  {{ b.batch_number }}
+                </a>
+              </td>
+              <td>
+                <div class="fw-semibold text-dark">{{ b.product_name }}</div>
+                {% if b.storage_condition in ('Temperature Excursion', 'Needs Inspection') %}
+                  <span class="badge badge-storage-excursion" style="font-size: 10px;">
+                    <i class="bi bi-exclamation-triangle"></i> {{ b.storage_condition }}
+                  </span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge bg-light text-dark border">{{ b.category }}</span>
+              </td>
+              <td>
+                <strong>{{ b.quantity }}</strong> <small class="text-muted">units</small>
+              </td>
+              <td class="text-muted">{{ b.packaging_date }}</td>
+              <td>
+                <span class="fw-semibold">{{ b.expiry_date }}</span>
+              </td>
+              <td>
+                <strong>{{ b.shelf_life_display }}</strong>
+                {% if b.shelf_life_elapsed_pct is not none %}
+                  <div class="progress shelf-life-progress" title="{{ b.shelf_life_elapsed_pct }}% shelf-life elapsed">
+                    <div class="progress-bar {% if b.freshness_status == 'FRESH' %}bg-success{% elif b.freshness_status == 'USE SOON' %}bg-warning{% elif b.freshness_status == 'CRITICAL' %}bg-danger{% else %}bg-dark{% endif %}" 
+                         role="progressbar" 
+                         style="width: {{ b.shelf_life_elapsed_pct }}%;"></div>
+                  </div>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge-status {{ b.status_info.badge_class }}">
+                  <i class="bi {{ b.status_info.icon }}"></i>
+                  {{ b.freshness_status }}
+                </span>
+              </td>
+              <td>
+                <span class="badge bg-secondary-subtle text-secondary-emphasis">
+                  {{ b.storage_type }}
+                </span>
+              </td>
+              <td class="text-end">
+                <div class="btn-group btn-group-sm">
+                  <!-- View Details -->
+                  <a href="{{ url_for('batch_details', batch_id=b.id) }}" class="btn btn-outline-secondary" title="View Batch Details">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <!-- Download QR -->
+                  <a href="{{ url_for('download_qr', batch_number=b.batch_number) }}" class="btn btn-outline-secondary" title="Download QR Packaging Code">
+                    <i class="bi bi-qr-code"></i>
+                  </a>
+                  <!-- Edit Batch -->
+                  <a href="{{ url_for('edit_batch_view', batch_id=b.id) }}" class="btn btn-outline-secondary" title="Edit Batch">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  <!-- Delete (Admin Only) -->
+                  {% if current_user and current_user.role == 'ADMIN' %}
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ b.id }}" title="Delete Batch (Admin)">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  {% endif %}
+                </div>
+
+                {% if current_user and current_user.role == 'ADMIN' %}
+                  <!-- Delete Confirmation Modal -->
+                  <div class="modal fade text-start" id="deleteModal{{ b.id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                      <div class="modal-content">
+                        <div class="modal-header border-0 pb-0">
+                          <h5 class="modal-title fw-bold text-danger">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i> Confirm Batch Deletion
+                          </h5>
+                          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                          <p class="text-muted">
+                            Are you sure you want to permanently delete batch <strong>{{ b.batch_number }}</strong> of <strong>{{ b.product_name }}</strong>?
+                          </p>
+                          <div class="alert alert-light border p-3 small mb-0">
+                            <div><strong>Quantity:</strong> {{ b.quantity }} units</div>
+                            <div><strong>Expiry Date:</strong> {{ b.expiry_date }}</div>
+                            <div><strong>Status:</strong> {{ b.freshness_status }}</div>
+                          </div>
+                          <p class="text-danger small mt-2 mb-0">
+                            <i class="bi bi-info-circle"></i> This will also remove any related storage logs and disposal records.
+                          </p>
+                        </div>
+                        <div class="modal-footer border-0 pt-0">
+                          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                          <form method="POST" action="{{ url_for('delete_batch_action', batch_id=b.id) }}" class="d-inline">
+                            <button type="submit" class="btn btn-danger btn-sm">Yes, Delete Batch</button>
+                          </form>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="10" class="text-center py-5 text-muted">
+                <i class="bi bi-search fs-2 d-block mb-2 text-secondary"></i>
+                No matching batches found. Try clearing filters or <a href="{{ url_for('add_product_and_batch') }}">register a new batch</a>.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Dashboard{% endblock %} – {{ app_name }}</title>
+  
+  <!-- FoodVault Brand Favicon -->
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.png') }}" type="image/png">
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  
+  <!-- FoodVault Commercial Design System CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- FoodVault Distinctive Animated Preloader -->
+<div id="foodvault-preloader" class="fv-preloader">
+  <div class="fv-preloader-content">
+    <div class="fv-hanging-rack">
+      <div class="fv-hanging-line"></div>
+      <div class="fv-food-items">
+        <div class="fv-food-item item-apple" title="Fresh Produce">
+          <svg viewBox="0 0 24 24" width="36" height="36" fill="none">
+            <circle cx="12" cy="13" r="8" fill="#E53E3E"/>
+            <path d="M12 5V2M12 5C14 3 16 4 16 4" stroke="#2F855A" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="9" cy="10" r="1.5" fill="#FEB2B2"/>
+          </svg>
+        </div>
+        <div class="fv-food-item item-milk" title="Dairy Freshness">
+          <svg viewBox="0 0 24 24" width="36" height="36" fill="none">
+            <path d="M7 6L9 2H15L17 6V22H7V6Z" fill="#3182CE"/>
+            <path d="M7 10H17V17H7V10Z" fill="#EBF8FF"/>
+            <path d="M12 12V15M10.5 13.5H13.5" stroke="#2B6CB0" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="fv-food-item item-cheese" title="Aged Stock">
+          <svg viewBox="0 0 24 24" width="36" height="36" fill="none">
+            <path d="M3 18L19 7L21 18H3Z" fill="#D69E2E"/>
+            <circle cx="8" cy="15" r="1.5" fill="#B7791F"/>
+            <circle cx="14" cy="14" r="1.8" fill="#B7791F"/>
+            <circle cx="17" cy="16" r="1" fill="#B7791F"/>
+          </svg>
+        </div>
+        <div class="fv-food-item item-bread" title="Bakery Items">
+          <svg viewBox="0 0 24 24" width="36" height="36" fill="none">
+            <rect x="4" y="8" width="16" height="11" rx="4" fill="#DD6B20"/>
+            <line x1="7" y1="12" x2="9" y2="15" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="11" y1="12" x2="13" y2="15" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="15" y1="12" x2="17" y2="15" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="fv-food-item item-veg" title="Vegetables & Greens">
+          <svg viewBox="0 0 24 24" width="36" height="36" fill="none">
+            <path d="M12 3C8 6 6 11 8 16C10 21 14 21 16 16C18 11 16 6 12 3Z" fill="#38A169"/>
+            <path d="M12 3V20" stroke="#22543D" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+    
+    <div class="fv-preloader-branding mt-2">
+      <img src="{{ url_for('static', filename='img/foodvault_logo.jpg') }}" alt="FoodVault" class="fv-preloader-logo mb-2">
+      <div class="fv-preloader-text" id="fvPreloaderText">Preparing your FoodVault...</div>
+      <div class="fv-progress-line"><div class="fv-progress-subline"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="app-wrapper">
+  <!-- Professional Sidebar -->
+  <aside class="app-sidebar" id="appSidebar">
+    <!-- Brand Header with FoodVault Logo -->
+    <div class="sidebar-header">
+      <a href="{{ url_for('dashboard') }}" class="brand-container">
+        <img src="{{ url_for('static', filename='img/foodvault_logo.jpg') }}" alt="FoodVault – Smart Shelf Life" class="brand-logo-img">
+      </a>
+    </div>
+
+    <!-- Navigation Links -->
+    <div class="sidebar-nav">
+      <div class="nav-section-title">Core Operations</div>
+      <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+        <i class="bi bi-grid-1x2-fill"></i>
+        <span>Dashboard</span>
+      </a>
+
+      <a href="{{ url_for('inventory') }}" class="nav-link {% if request.endpoint == 'inventory' %}active{% endif %}">
+        <i class="bi bi-boxes"></i>
+        <span>Inventory Batches</span>
+      </a>
+
+      <a href="{{ url_for('add_product_and_batch') }}" class="nav-link {% if request.endpoint == 'add_product_and_batch' %}active{% endif %}">
+        <i class="bi bi-plus-circle-fill"></i>
+        <span>Register Batch</span>
+      </a>
+
+      <a href="{{ url_for('fefo') }}" class="nav-link {% if request.endpoint == 'fefo' %}active{% endif %}">
+        <i class="bi bi-arrow-down-up"></i>
+        <span>FEFO Rotation</span>
+      </a>
+
+      <div class="nav-section-title">Monitoring &amp; Analytics</div>
+      <a href="{{ url_for('alerts') }}" class="nav-link {% if request.endpoint == 'alerts' %}active{% endif %}">
+        <i class="bi bi-bell-fill"></i>
+        <span>Expiry Alerts</span>
+        {% if global_alert_count > 0 %}
+          <span class="badge bg-danger badge-nav">{{ global_alert_count }}</span>
+        {% endif %}
+      </a>
+
+      <a href="{{ url_for('analytics_view') }}" class="nav-link {% if request.endpoint == 'analytics_view' %}active{% endif %}">
+        <i class="bi bi-pie-chart-fill"></i>
+        <span>Waste Analytics</span>
+      </a>
+
+      {% if current_user and current_user.role == 'ADMIN' %}
+        <div class="nav-section-title">Administration</div>
+        <a href="{{ url_for('user_management') }}" class="nav-link {% if request.endpoint == 'user_management' %}active{% endif %}">
+          <i class="bi bi-people-fill"></i>
+          <span>User Accounts</span>
+        </a>
+      {% endif %}
+
+      <div class="nav-section-title">Preferences</div>
+      <a href="{{ url_for('profile_view') }}" class="nav-link {% if request.endpoint == 'profile_view' %}active{% endif %}">
+        <i class="bi bi-person-circle"></i>
+        <span>My Profile</span>
+      </a>
+      <a href="{{ url_for('settings_view') }}" class="nav-link {% if request.endpoint == 'settings_view' %}active{% endif %}">
+        <i class="bi bi-gear-fill"></i>
+        <span>Settings</span>
+      </a>
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="sidebar-footer">
+      <p class="tagline">"{{ tagline }}"</p>
+      <div class="d-flex align-items-center justify-content-between text-white-50" style="font-size: 11px;">
+        <span><i class="bi bi-shield-check text-success"></i> FoodVault v2.0</span>
+        <a href="{{ url_for('logout') }}" class="text-white-50 text-decoration-none hover-white" title="Sign out">
+          <i class="bi bi-box-arrow-right"></i> Sign Out
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main View -->
+  <main class="app-main">
+    <!-- Header Navbar -->
+    <header class="app-header">
+      <div class="header-left">
+        <button class="btn btn-outline-secondary d-lg-none" id="sidebarToggleBtn" type="button" aria-label="Toggle Navigation">
+          <i class="bi bi-list fs-5"></i>
+        </button>
+        <div class="header-title-wrapper">
+          <h2>{% block page_heading %}Operational Dashboard{% endblock %}</h2>
+          <p>{{ app_subtitle }}</p>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <!-- Date Display Pill -->
+        <div class="date-pill d-none d-md-flex">
+          <i class="bi bi-calendar3 text-success"></i>
+          <span>{{ current_date_formatted }}</span>
+        </div>
+
+        <!-- Alerts Bell -->
+        <a href="{{ url_for('alerts') }}" class="alert-bell-btn" title="View Expiry Alerts">
+          <i class="bi bi-bell"></i>
+          {% if global_alert_count > 0 %}
+            <span class="alert-bell-badge">{{ global_alert_count }}</span>
+          {% endif %}
+        </a>
+
+        <!-- Quick Register Action -->
+        <a href="{{ url_for('add_product_and_batch') }}" class="btn btn-fp-primary btn-sm d-none d-sm-inline-flex">
+          <i class="bi bi-plus-lg"></i>
+          <span>New Batch</span>
+        </a>
+
+        <!-- User Profile Dropdown Menu -->
+        {% if current_user %}
+          <div class="dropdown">
+            <button class="user-dropdown-btn dropdown-toggle border-0" type="button" id="userMenuDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+              <div class="user-avatar-sm" style="background-color: {{ current_user.avatar_color or '#104638' }};">
+                {{ current_user.full_name[:2].upper() }}
+              </div>
+              <div class="d-none d-md-block text-start me-1">
+                <div class="fw-bold" style="font-size: 12.5px; line-height: 1.1;">{{ current_user.full_name }}</div>
+                <small class="text-muted" style="font-size: 10px;">{{ current_user.role.replace('_', ' ').title() }}</small>
+              </div>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm border py-2" aria-labelledby="userMenuDropdown" style="min-width: 200px;">
+              <li class="px-3 py-2 border-bottom">
+                <div class="fw-bold text-dark small">{{ current_user.full_name }}</div>
+                <div class="text-muted" style="font-size: 11px;">{{ current_user.email }}</div>
+                <span class="badge {% if current_user.role == 'ADMIN' %}bg-success-subtle text-success border border-success{% else %}bg-primary-subtle text-primary border border-primary{% endif %} mt-1" style="font-size: 10px;">
+                  {{ current_user.role.replace('_', ' ').title() }}
+                </span>
+              </li>
+              <li><a class="dropdown-item py-2 small" href="{{ url_for('profile_view') }}"><i class="bi bi-person me-2 text-muted"></i> My Profile</a></li>
+              <li><a class="dropdown-item py-2 small" href="{{ url_for('settings_view') }}"><i class="bi bi-gear me-2 text-muted"></i> Settings</a></li>
+              {% if current_user.role == 'ADMIN' %}
+                <li><a class="dropdown-item py-2 small" href="{{ url_for('user_management') }}"><i class="bi bi-people me-2 text-muted"></i> User Management</a></li>
+              {% endif %}
+              <li><hr class="dropdown-divider my-1"></li>
+              <li><a class="dropdown-item py-2 small text-danger" href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-right me-2"></i> Sign Out</a></li>
+            </ul>
+          </div>
+        {% endif %}
+      </div>
+    </header>
+
+    <!-- Page Body -->
+    <div class="page-container">
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm mb-3" role="alert">
+              <i class="bi {% if category == 'success' %}bi-check-circle-fill{% elif category == 'danger' %}bi-exclamation-triangle-fill{% else %}bi-info-circle-fill{% endif %} me-2"></i>
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <!-- Content Block -->
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+<!-- Bootstrap 5 JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Chart.js 4.x CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<!-- Application Script -->
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Setup Primary Administrator – {{ app_name }}</title>
+  
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.png') }}" type="image/png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-body">
+
+<div class="auth-wrapper">
+  <div class="auth-container">
+    <div class="auth-card" style="max-width: 520px;">
+      
+      <div class="auth-header text-center">
+        <div class="auth-logo-box mb-2">
+          <img src="{{ url_for('static', filename='img/foodvault_logo.jpg') }}" alt="FoodVault Logo" class="auth-logo-img">
+        </div>
+        <div class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 mb-2">
+          <i class="bi bi-shield-check"></i> Initial System Initialization
+        </div>
+        <h2 class="auth-title">Create Master Administrator</h2>
+        <p class="auth-subtitle">Configure the root administrator account to begin managing food inventory and store managers.</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show small mb-3" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('setup_admin_view') }}" class="auth-form" novalidate>
+        <div class="mb-3">
+          <label class="form-label">Full Name <span class="text-danger">*</span></label>
+          <input type="text" name="full_name" class="form-control" placeholder="e.g. System Administrator" required autofocus>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-sm-6">
+            <label class="form-label">Username <span class="text-danger">*</span></label>
+            <input type="text" name="username" class="form-control" placeholder="e.g. admin" required>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label">Email Address <span class="text-danger">*</span></label>
+            <input type="email" name="email" class="form-control" placeholder="e.g. admin@foodvault.local" required>
+          </div>
+        </div>
+
+        <div class="row g-2 mb-4">
+          <div class="col-sm-6">
+            <label class="form-label">Password <span class="text-danger">*</span></label>
+            <input type="password" name="password" class="form-control" placeholder="Min 8 characters" minlength="8" required>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label">Confirm Password <span class="text-danger">*</span></label>
+            <input type="password" name="confirm_password" class="form-control" placeholder="Confirm password" minlength="8" required>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-fp-primary w-100 py-2 fw-bold">
+          <i class="bi bi-check-circle-fill me-1"></i> Provision Administrator Account
+        </button>
+      </form>
+
+      <div class="auth-card-footer text-center mt-3 pt-2">
+        <small class="text-muted">
+          &copy; 2026 FoodVault • <em>A Smart Shelf Life Management System</em>
+        </small>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}Expiry Alerts & Notifications – FoodVault{% endblock %}
+{% block page_heading %}Operational Expiry Alerts{% endblock %}
+
+{% block content %}
+<!-- Top Alert Overview Banner -->
+<div class="row mb-3">
+  <div class="col-12">
+    <div class="p-3 rounded-3 border bg-white shadow-sm d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+      <div>
+        <h4 class="fw-bold mb-1 text-dark fs-5">
+          <i class="bi bi-bell-fill text-warning me-2"></i> Inventory Action Alerts
+        </h4>
+        <p class="text-muted mb-0 small">
+          Active operational notices generated dynamically based on system date <strong>{{ current_date_formatted }}</strong>.
+        </p>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        <span class="badge bg-danger p-2 fs-6">
+          <i class="bi bi-x-octagon"></i> {{ alerts.expired|length }} Expired
+        </span>
+        <span class="badge bg-warning text-dark p-2 fs-6">
+          <i class="bi bi-exclamation-triangle"></i> {{ alerts.critical|length }} Critical
+        </span>
+        <span class="badge p-2 fs-6" style="background-color: #FEF3C7; color: #B45309; border: 1px solid #FCD34D;">
+          <i class="bi bi-clock-history"></i> {{ alerts.use_soon|length }} Use Soon
+        </span>
+        <span class="badge p-2 fs-6 text-white" style="background-color: #7C3AED;">
+          <i class="bi bi-thermometer-high"></i> {{ alerts.storage_excursions|length }} Excursions
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 1: EXPIRED BATCHES (CRITICAL PRIORITY: REMOVE FROM SALE) -->
+{% if alerts.expired %}
+  <div class="mb-4">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <span class="badge bg-danger rounded-circle p-1"> </span>
+      <h5 class="fw-bold text-danger mb-0 fs-6">
+        <i class="bi bi-x-octagon-fill me-1"></i> 1. Expired Batches – Immediate Removal Required
+      </h5>
+    </div>
+
+    {% for b in alerts.expired %}
+      <div class="alert-card alert-card-expired">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+              <h6 class="fw-bold mb-0 text-dark">{{ b.product_name }}</h6>
+              <span class="badge bg-light text-dark border">Batch {{ b.batch_number }}</span>
+              <span class="badge-status badge-expired">{{ b.shelf_life_display }}</span>
+            </div>
+            <div class="text-muted small">
+              Category: {{ b.category }} • Stock: <strong>{{ b.quantity }} units</strong> • Expiry Date: <span class="text-danger fw-semibold">{{ b.expiry_date }}</span>
+            </div>
+            <div class="alert alert-danger py-1 px-2 mt-2 mb-0 small d-inline-block">
+              <i class="bi bi-exclamation-circle-fill"></i> <strong>Mandatory Action:</strong> Remove expired stock from sales floor immediately to prevent food waste liability.
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 flex-shrink-0">
+            <a href="{{ url_for('batch_details', batch_id=b.id) }}" class="btn btn-outline-danger btn-sm">
+              <i class="bi bi-trash3"></i> Log Disposal
+            </a>
+            <a href="{{ url_for('batch_details', batch_id=b.id) }}" class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-eye"></i> Details
+            </a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<!-- SECTION 2: CRITICAL BATCHES (0–1 DAYS LEFT: DISCOUNT / DISPATCH TODAY) -->
+{% if alerts.critical %}
+  <div class="mb-4">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <span class="badge bg-warning rounded-circle p-1"> </span>
+      <h5 class="fw-bold text-dark mb-0 fs-6" style="color: #EA580C;">
+        <i class="bi bi-lightning-charge-fill text-warning me-1"></i> 2. Critical Batches (0–1 Days Remaining)
+      </h5>
+    </div>
+
+    {% for b in alerts.critical %}
+      <div class="alert-card alert-card-critical">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+              <h6 class="fw-bold mb-0 text-dark">{{ b.product_name }}</h6>
+              <span class="badge bg-light text-dark border">Batch {{ b.batch_number }}</span>
+              <span class="badge-status badge-critical">{{ b.shelf_life_display }}</span>
+            </div>
+            <div class="text-muted small">
+              Category: {{ b.category }} • Available: <strong>{{ b.quantity }} units</strong> • Expiry Date: <strong>{{ b.expiry_date }}</strong>
+            </div>
+            <div class="alert py-1 px-2 mt-2 mb-0 small d-inline-block" style="background-color: #FFF7ED; color: #C2410C; border: 1px solid #FFEDD5;">
+              <i class="bi bi-tag-fill"></i> <strong>Recommended Action:</strong> Prioritize selling today or apply dynamic discount. Pick first in FEFO queue.
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 flex-shrink-0">
+            <a href="{{ url_for('fefo') }}" class="btn btn-fp-primary btn-sm">
+              <i class="bi bi-arrow-down-up"></i> FEFO Dispatch
+            </a>
+            <a href="{{ url_for('batch_details', batch_id=b.id) }}" class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-eye"></i> Details
+            </a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<!-- SECTION 3: USE SOON BATCHES (2–3 DAYS REMAINING) -->
+{% if alerts.use_soon %}
+  <div class="mb-4">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <h5 class="fw-bold text-dark mb-0 fs-6">
+        <i class="bi bi-clock-history text-warning me-1"></i> 3. Use Soon Batches (2–3 Days Remaining)
+      </h5>
+    </div>
+
+    {% for b in alerts.use_soon %}
+      <div class="alert-card alert-card-use-soon">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+              <h6 class="fw-bold mb-0 text-dark">{{ b.product_name }}</h6>
+              <span class="badge bg-light text-dark border">Batch {{ b.batch_number }}</span>
+              <span class="badge-status badge-use-soon">{{ b.shelf_life_display }}</span>
+            </div>
+            <div class="text-muted small">
+              Category: {{ b.category }} • Stock: <strong>{{ b.quantity }} units</strong> • Expiry: {{ b.expiry_date }}
+            </div>
+            <div class="alert py-1 px-2 mt-2 mb-0 small d-inline-block" style="background-color: #FEFCE8; color: #854D0E; border: 1px solid #FEF08A;">
+              <i class="bi bi-arrow-right-circle"></i> <strong>Recommended Action:</strong> Rotate stock forward ahead of newer deliveries.
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 flex-shrink-0">
+            <a href="{{ url_for('fefo') }}" class="btn btn-fp-secondary btn-sm">
+              <i class="bi bi-arrow-down-up"></i> Prioritize FEFO
+            </a>
+            <a href="{{ url_for('batch_details', batch_id=b.id) }}" class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-eye"></i> Details
+            </a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<!-- SECTION 4: STORAGE TEMPERATURE EXCURSIONS -->
+{% if alerts.storage_excursions %}
+  <div class="mb-4">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <h5 class="fw-bold text-dark mb-0 fs-6" style="color: #6D28D9;">
+        <i class="bi bi-thermometer-high me-1"></i> 4. Storage Condition Warnings &amp; Excursions
+      </h5>
+    </div>
+
+    {% for exc in alerts.storage_excursions %}
+      <div class="alert-card alert-card-storage">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+              <h6 class="fw-bold mb-0 text-dark">{{ exc.product_name }}</h6>
+              <span class="badge bg-light text-dark border">Batch {{ exc.batch_number }}</span>
+              <span class="badge badge-storage-excursion">{{ exc.condition }}</span>
+            </div>
+            <div class="text-muted small">
+              Observed Temp: <strong>{{ exc.observed_temperature }}°C</strong> (Date: {{ exc.observation_date }})
+              • Reference guideline: <em>{{ temp_guidelines.get(exc.category, 'Refrigerated control') }}</em>
+            </div>
+            <p class="text-danger small mb-0 mt-1">
+              <i class="bi bi-exclamation-triangle"></i> Observation Note: "{{ exc.notes }}"
+            </p>
+          </div>
+
+          <div class="flex-shrink-0">
+            <a href="{{ url_for('batch_details', batch_id=exc.batch_id) }}" class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-search"></i> Inspect Batch
+            </a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+{% if not alerts.expired and not alerts.critical and not alerts.use_soon and not alerts.storage_excursions %}
+  <div class="fp-card text-center py-5">
+    <div class="fp-card-body">
+      <i class="bi bi-check-circle-fill text-success fs-1 d-block mb-3"></i>
+      <h4 class="fw-bold text-dark">All Batches Operating Within Safe Parameters</h4>
+      <p class="text-muted mb-0">No active expiry alerts or temperature excursions require attention right now.</p>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

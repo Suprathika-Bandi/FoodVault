@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}Food Waste & Shelf Life Analytics – FoodVault{% endblock %}
+{% block page_heading %}Food Waste & Inventory Risk Analytics{% endblock %}
+
+{% block content %}
+<!-- Top KPI Summary Cards for Waste & Risk -->
+<div class="row g-3 mb-4">
+  <!-- Total Expired Units (On-hand) -->
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="kpi-card kpi-expired">
+      <div class="kpi-header">
+        <span class="kpi-label">Expired Stock (On-Hand)</span>
+        <div class="kpi-icon-box">
+          <i class="bi bi-x-octagon-fill"></i>
+        </div>
+      </div>
+      <div class="kpi-value text-danger">{{ "{:,}".format(waste.total_expired_qty) }}</div>
+      <p class="kpi-subtext text-danger">
+        <i class="bi bi-box"></i> Across {{ waste.total_expired_batch_count }} expired batch(es)
+      </p>
+    </div>
+  </div>
+
+  <!-- Potentially At-Risk Quantity (0-3 days left) -->
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="kpi-card kpi-use-soon">
+      <div class="kpi-header">
+        <span class="kpi-label">At-Risk Inventory (0–3d)</span>
+        <div class="kpi-icon-box">
+          <i class="bi bi-exclamation-diamond-fill"></i>
+        </div>
+      </div>
+      <div class="kpi-value" style="color: #D97706;">{{ "{:,}".format(waste.total_at_risk_qty) }}</div>
+      <p class="kpi-subtext" style="color: #B45309;">
+        <i class="bi bi-percent"></i> {{ waste.at_risk_percentage }}% of total active stock
+      </p>
+    </div>
+  </div>
+
+  <!-- Current Waste Ratio -->
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="kpi-card kpi-neutral">
+      <div class="kpi-header">
+        <span class="kpi-label">Inventory Waste Ratio</span>
+        <div class="kpi-icon-box">
+          <i class="bi bi-pie-chart-fill"></i>
+        </div>
+      </div>
+      <div class="kpi-value">{{ waste.waste_percentage }}%</div>
+      <p class="kpi-subtext">
+        <i class="bi bi-calculator"></i> Expired stock ÷ Total active stock
+      </p>
+    </div>
+  </div>
+
+  <!-- Confirmed Disposed Stock -->
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="kpi-card kpi-neutral">
+      <div class="kpi-header">
+        <span class="kpi-label">Logged Disposals (History)</span>
+        <div class="kpi-icon-box">
+          <i class="bi bi-trash3-fill"></i>
+        </div>
+      </div>
+      <div class="kpi-value">{{ "{:,}".format(waste.total_disposed_qty) }}</div>
+      <p class="kpi-subtext">
+        <i class="bi bi-journal-check"></i> Recorded across {{ waste.total_disposal_events }} disposal log(s)
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- DATA VISUALIZATIONS ROW -->
+<div class="row g-3 mb-4">
+  <!-- Waste Risk Segmentation Pie Chart -->
+  <div class="col-12 col-lg-5">
+    <div class="fp-card h-100">
+      <div class="fp-card-header">
+        <h4 class="fp-card-title">
+          <i class="bi bi-pie-chart text-success"></i> Inventory Risk Classification
+        </h4>
+        <span class="badge bg-light text-muted border">Live Volumes</span>
+      </div>
+      <div class="fp-card-body d-flex flex-column justify-content-center" style="height: 300px; position: relative;">
+        <canvas id="wasteCategoryChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category-wise Expired Breakdown -->
+  <div class="col-12 col-lg-7">
+    <div class="fp-card h-100">
+      <div class="fp-card-header">
+        <h4 class="fp-card-title">
+          <i class="bi bi-bar-chart text-danger"></i> Category-wise Expired Stock Breakdown
+        </h4>
+        <span class="badge bg-danger-subtle text-danger">Awaiting Disposal</span>
+      </div>
+      <div class="fp-card-body">
+        {% if waste.category_expired %}
+          <div class="table-responsive">
+            <table class="table table-hover table-fp mb-0">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Expired Units</th>
+                  <th>Visual Share</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for cat, qty in waste.category_expired.items() %}
+                  {% set cat_pct = (qty / waste.total_expired_qty * 100)|round(1) if waste.total_expired_qty > 0 else 0 %}
+                  <tr>
+                    <td class="fw-semibold text-dark">{{ cat }}</td>
+                    <td><strong>{{ qty }}</strong> units</td>
+                    <td style="width: 45%;">
+                      <div class="d-flex align-items-center gap-2">
+                        <div class="progress flex-grow-1" style="height: 8px;">
+                          <div class="progress-bar bg-danger" role="progressbar" style="width: {{ cat_pct }}%;"></div>
+                        </div>
+                        <span class="small text-muted" style="width: 40px;">{{ cat_pct }}%</span>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-check-circle-fill text-success fs-1 d-block mb-2"></i>
+            Zero expired stock currently recorded across all categories!
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FORMAL DISPOSAL & WRITE-OFF AUDIT LOG -->
+<div class="row">
+  <div class="col-12">
+    <div class="fp-card">
+      <div class="fp-card-header">
+        <h4 class="fp-card-title">
+          <i class="bi bi-journal-text text-success"></i> Inventory Disposal &amp; Waste Records (Audit Trail)
+        </h4>
+        <span class="badge bg-light text-dark border">{{ waste.disposal_records|length }} Total Records</span>
+      </div>
+
+      <div class="fp-card-body p-0">
+        {% if waste.disposal_records %}
+          <div class="table-responsive">
+            <table class="table table-hover table-fp mb-0">
+              <thead>
+                <tr>
+                  <th>Disposal Date</th>
+                  <th>Product Name</th>
+                  <th>Batch Number</th>
+                  <th>Quantity Disposed</th>
+                  <th>Disposal Reason</th>
+                  <th>Expiry Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for d in waste.disposal_records %}
+                  <tr>
+                    <td class="text-muted">{{ d.disposal_date }}</td>
+                    <td class="fw-semibold text-dark">{{ d.product_name }}</td>
+                    <td><code>{{ d.batch_number }}</code></td>
+                    <td>
+                      <span class="badge bg-danger-subtle text-danger fs-6">
+                        -{{ d.quantity_disposed }} units
+                      </span>
+                    </td>
+                    <td class="text-muted">{{ d.disposal_reason }}</td>
+                    <td class="text-muted small">{{ d.expiry_date }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-clipboard-check fs-2 text-secondary d-block mb-2"></i>
+            No formal disposal records logged yet.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Methodological Note Alert -->
+<div class="alert alert-light border small text-muted mt-2">
+  <i class="bi bi-info-circle-fill text-success me-1"></i>
+  <strong>Analytics Precision:</strong> FoodVault explicitly distinguishes between <em>confirmed expired stock</em> and inventory merely <em>approaching expiry</em> (at-risk). Waste metrics reflect actual SQLite inventory deductions and validated disposal logs.
+</div>
+{% endblock %}

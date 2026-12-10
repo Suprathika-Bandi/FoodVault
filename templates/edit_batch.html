@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Batch {{ batch.batch_number }} – FoodVault{% endblock %}
+{% block page_heading %}Edit Batch Details{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-8">
+    <div class="fp-card">
+      <div class="fp-card-header">
+        <h3 class="fp-card-title">
+          <i class="bi bi-pencil-square text-success"></i> Edit Batch: {{ batch.batch_number }}
+        </h3>
+        <span class="badge bg-light text-dark border">{{ batch.product_name }}</span>
+      </div>
+
+      <div class="fp-card-body">
+        <form method="POST" action="{{ url_for('edit_batch_view', batch_id=batch.id) }}" novalidate>
+          <div class="row g-3 mb-3">
+            <!-- Product & Batch Number (Readonly) -->
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-semibold text-muted">Product</label>
+              <input type="text" class="form-control bg-light" value="{{ batch.product_name }}" readonly>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-semibold text-muted">Batch ID</label>
+              <input type="text" class="form-control bg-light fw-bold" value="{{ batch.batch_number }}" readonly>
+            </div>
+
+            <!-- Stock Quantity -->
+            <div class="col-12">
+              <label class="form-label fw-semibold">Inventory Quantity (Units) <span class="text-danger">*</span></label>
+              <input type="number" name="quantity" class="form-control" value="{{ batch.quantity }}" min="0" required>
+              <div class="form-text">Update remaining physical count on hand.</div>
+            </div>
+
+            <!-- Manufacturing Date -->
+            <div class="col-12 col-sm-4">
+              <label class="form-label fw-semibold">Manufacturing Date</label>
+              <input type="date" name="manufacturing_date" id="manufacturing_date" class="form-control" value="{{ batch.manufacturing_date or '' }}">
+            </div>
+
+            <!-- Packaging Date -->
+            <div class="col-12 col-sm-4">
+              <label class="form-label fw-semibold">Packaging Date <span class="text-danger">*</span></label>
+              <input type="date" name="packaging_date" id="packaging_date" class="form-control" value="{{ batch.packaging_date }}" required>
+            </div>
+
+            <!-- Expiry Date -->
+            <div class="col-12 col-sm-4">
+              <label class="form-label fw-semibold">Expiry Date <span class="text-danger">*</span></label>
+              <input type="date" name="expiry_date" id="expiry_date" class="form-control" value="{{ batch.expiry_date }}" required>
+            </div>
+
+            <!-- Storage Condition -->
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-semibold">Observed Storage Condition</label>
+              <select name="storage_condition" class="form-select">
+                {% for sc in storage_conditions %}
+                  <option value="{{ sc }}" {% if batch.storage_condition == sc %}selected{% endif %}>{{ sc }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <!-- Storage Notes -->
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-semibold">Storage Location / Notes</label>
+              <input type="text" name="storage_notes" class="form-control" value="{{ batch.storage_notes or '' }}">
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top flex-wrap gap-2">
+            <a href="{{ url_for('batch_details', batch_id=batch.id) }}" class="btn btn-outline-secondary">
+              <i class="bi bi-x-circle"></i> Cancel
+            </a>
+            <button type="submit" class="btn btn-fp-primary px-4">
+              <i class="bi bi-check2"></i> Save Changes
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

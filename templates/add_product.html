@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Register Product & Batch – FoodVault{% endblock %}
+{% block page_heading %}Register Food Batch{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-10 col-xl-9">
+    <div class="fp-card">
+      <div class="fp-card-header">
+        <h3 class="fp-card-title">
+          <i class="bi bi-box-seam-fill text-success"></i> Product &amp; Batch Intake Registration
+        </h3>
+        <span class="badge bg-light text-muted border">Smart Shelf Life Entry</span>
+      </div>
+
+      <div class="fp-card-body">
+        <form method="POST" action="{{ url_for('add_product_and_batch') }}" id="batchRegistrationForm" novalidate>
+          
+          <!-- Mode Toggle: New Product vs Existing Product -->
+          <div class="mb-4 p-3 bg-light rounded-3 border">
+            <label class="form-label fw-bold text-dark mb-2">Registration Mode</label>
+            <div class="d-flex gap-4 flex-wrap">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="registration_mode" id="modeNewProduct" value="new_product" checked onchange="toggleProductMode()">
+                <label class="form-check-label fw-semibold" for="modeNewProduct">
+                  <i class="bi bi-plus-circle text-success me-1"></i> New Food Product &amp; Initial Batch
+                </label>
+              </div>
+
+              {% if products %}
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="registration_mode" id="modeExistingProduct" value="existing_product" onchange="toggleProductMode()">
+                  <label class="form-check-label fw-semibold" for="modeExistingProduct">
+                    <i class="bi bi-link-45deg text-primary me-1"></i> Add Batch to Existing Product ({{ products|length }} in catalog)
+                  </label>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- SECTION 1: PRODUCT DETAILS -->
+          <div id="newProductSection">
+            <h5 class="fw-bold text-success mb-3 pb-2 border-bottom">
+              <i class="bi bi-basket2"></i> 1. Product Information
+            </h5>
+
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold">Product Name <span class="text-danger">*</span></label>
+                <input type="text" name="product_name" id="product_name" class="form-control" placeholder="e.g. Organic Whole Milk 1L" required>
+                <div class="form-text">Full commercial title &amp; packaging size.</div>
+              </div>
+
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold">Food Category <span class="text-danger">*</span></label>
+                <select name="category" id="category" class="form-select" required>
+                  <option value="" disabled selected>Select Category</option>
+                  {% for cat in categories %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold">Storage Type <span class="text-danger">*</span></label>
+                <select name="storage_type" id="storage_type" class="form-select" required>
+                  <option value="" disabled selected>Select Storage</option>
+                  {% for st in storage_types %}
+                    <option value="{{ st }}">{{ st }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-semibold">Description / Handling Advisory <span class="text-muted fw-normal">(Optional)</span></label>
+                <textarea name="description" class="form-control" rows="2" placeholder="e.g. Keep chilled between 1°C - 4°C. Consume within 3 days after opening."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Existing Product Selection -->
+          <div id="existingProductSection" style="display: none;">
+            <h5 class="fw-bold text-success mb-3 pb-2 border-bottom">
+              <i class="bi bi-basket2"></i> 1. Select Existing Catalog Product
+            </h5>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Catalog Product <span class="text-danger">*</span></label>
+              <select name="existing_product_id" id="existing_product_id" class="form-select">
+                {% for prod in products %}
+                  <option value="{{ prod.id }}">
+                    {{ prod.product_name }} ({{ prod.category }} • {{ prod.storage_type }})
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <!-- SECTION 2: BATCH DETAILS -->
+          <h5 class="fw-bold text-success mt-4 mb-3 pb-2 border-bottom">
+            <i class="bi bi-layers"></i> 2. Batch Lifecycle &amp; Expiry Details
+          </h5>
+
+          <div class="row g-3 mb-3">
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-semibold">Batch ID / Number <span class="text-danger">*</span></label>
+              <input type="text" name="batch_number" id="batch_number" class="form-control" placeholder="e.g. MLK-2026-X9" required style="text-transform: uppercase;">
+              <div class="form-text">Unique barcode/batch identifier.</div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-semibold">Stock Quantity (Units) <span class="text-danger">*</span></label>
+              <input type="number" name="quantity" id="quantity" class="form-control" min="1" step="1" placeholder="e.g. 50" required>
+              <div class="form-text">Received physical count in inventory.</div>
+            </div>
+
+            <div class="col-12 col-sm-4">
+              <label class="form-label fw-semibold">Manufacturing Date <span class="text-muted fw-normal">(Optional)</span></label>
+              <input type="date" name="manufacturing_date" id="manufacturing_date" class="form-control">
+              <div class="form-text">Cannot be after packaging date.</div>
+            </div>
+
+            <div class="col-12 col-sm-4">
+              <label class="form-label fw-semibold">Packaging Date <span class="text-danger">*</span></label>
+              <input type="date" name="packaging_date" id="packaging_date" class="form-control" value="{{ today_date }}" required>
+              <div class="form-text">Packing date stamp.</div>
+            </div>
+
+            <div class="col-12 col-sm-4">
+              <label class="form-label fw-semibold">Expiry Date <span class="text-danger">*</span></label>
+              <input type="date" name="expiry_date" id="expiry_date" class="form-control" required>
+              <div class="form-text">Cannot be before packaging date.</div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-semibold">Storage Condition Observation</label>
+              <select name="storage_condition" class="form-select">
+                {% for sc in storage_conditions %}
+                  <option value="{{ sc }}" {% if sc == 'Normal' %}selected{% endif %}>{{ sc }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-semibold">Storage Location / Warehouse Notes <span class="text-muted fw-normal">(Optional)</span></label>
+              <input type="text" name="storage_notes" class="form-control" placeholder="e.g. Cold Room Bay B3, Shelf 2">
+            </div>
+          </div>
+
+          <!-- Operational Information Notice -->
+          <div class="alert alert-light border small text-muted my-3">
+            <i class="bi bi-info-circle-fill text-success me-1"></i>
+            <strong>Automated Processing:</strong> FoodVault calculates remaining shelf life, assigns FEFO rotation priority, and generates a Smart Packaging QR code for this batch automatically.
+          </div>
+
+          <!-- Submission Controls -->
+          <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top flex-wrap gap-2">
+            <a href="{{ url_for('inventory') }}" class="btn btn-outline-secondary">
+              <i class="bi bi-arrow-left"></i> Cancel
+            </a>
+            <button type="submit" class="btn btn-fp-primary px-4 py-2">
+              <i class="bi bi-check-circle-fill"></i> Complete Registration &amp; Generate QR
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function toggleProductMode() {
+  const isNew = document.getElementById("modeNewProduct").checked;
+  const newSec = document.getElementById("newProductSection");
+  const existSec = document.getElementById("existingProductSection");
+  const nameInput = document.getElementById("product_name");
+  const catInput = document.getElementById("category");
+  const stypeInput = document.getElementById("storage_type");
+
+  if (isNew) {
+    newSec.style.display = "block";
+    existSec.style.display = "none";
+    nameInput.setAttribute("required", "required");
+    catInput.setAttribute("required", "required");
+    stypeInput.setAttribute("required", "required");
+  } else {
+    newSec.style.display = "none";
+    existSec.style.display = "block";
+    nameInput.removeAttribute("required");
+    catInput.removeAttribute("required");
+    stypeInput.removeAttribute("required");
+  }
+}
+</script>
+{% endblock %}

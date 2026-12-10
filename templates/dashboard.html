@@ -1,0 +1,404 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard – FoodVault Smart Shelf Life{% endblock %}
+{% block page_heading %}Executive Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome & Status Banner -->
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="p-4 rounded-3 text-white shadow-sm" style="background: linear-gradient(135deg, #104638 0%, #175F4C 100%);">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+          <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-2" style="background: rgba(163, 217, 76, 0.2); border: 1px solid rgba(163, 217, 76, 0.4);">
+            <span class="badge rounded-circle bg-success p-1"> </span>
+            <span class="text-white" style="font-size: 11.5px; font-weight: 600;">System Active • Real-Time Shelf Life Monitoring</span>
+          </div>
+          <h3 class="fw-bold mb-1">Welcome to FoodVault</h3>
+          <p class="mb-0 text-white-50" style="font-size: 13.5px;">
+            A Smart Shelf Life Management System delivering real-time batch freshness tracking, FEFO dispatch, and food waste reduction.
+          </p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+          <a href="{{ url_for('add_product_and_batch') }}" class="btn btn-fp-secondary btn-sm">
+            <i class="bi bi-plus-circle"></i>
+            <span>Register Batch</span>
+          </a>
+          <a href="{{ url_for('fefo') }}" class="btn btn-outline-light btn-sm">
+            <i class="bi bi-arrow-down-up"></i>
+            <span>FEFO Queue</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE 1: 8 KPI CARDS -->
+<div class="row g-3 mb-4">
+  <!-- 1. Total Products -->
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="kpi-card kpi-neutral">
+      <div class="kpi-header">
+        <span class="kpi-label">Registered Products</span>
+        <div class="kpi-icon-box">
+          <i class="bi bi-basket3-fill"></i>
+        </div>
+      </div>
+      <div class="kpi-value">{{ kpis.total_products }}</div>
+      <p class="kpi-subtext">
+        <i class="bi bi-check2"></i> Across all catalog categories
+      </p>
+    </div>
+  </div>
+
+  <!-- 2. Total Active Batches -->
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="kpi-card kpi-neutral">
+      <div class="kpi-header">
+        <span class="kpi-label">Active Batches</span>
+        <div class="kpi-icon-box">
+          <i class="bi bi-boxes"></i>
+        </div>
+      </div>
+      <div class="kpi-value">{{ kpis.total_active_batches }}</div>
+      <p class="kpi-subtext">
+        <i class="bi bi-layers"></i> Stock quantity &gt; 0 in storage
+      </p>
+    </div>
+  </div>
+
+  <!-- 3. Fresh Batches (> 3 days) -->
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="kpi-card kpi-fresh">
+      <div class="kpi-header">
+        <span class="kpi-label">Fresh Batches</span>
+        <div class="kpi-icon-box">
+          <i class="bi bi-shield-check"></i>
+        </div>
+      </div>
+      <div class="kpi-value text-success">{{ kpis.fresh_batches }}</div>
+      <p class="kpi-subtext text-success">
+        <i class="bi bi-arrow-up-right"></i> &gt; 3 days safe window
+      </p>
+    </div>
+  </div>
+
+  <!-- 4. Expiring Soon (2-3 days) -->
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="kpi-card kpi-use-soon">
+      <div class="kpi-header">
+        <span class="kpi-label">Expiring Soon</span>
+        <div class="kpi-icon-box">
+          <i class="bi bi-clock-history"></i>
+        </div>
+      </div>
+      <div class="kpi-value" style="color: #D97706;">{{ kpis.expiring_soon_batches }}</div>
+      <p class="kpi-subtext" style="color: #B45309;">
+        <i class="bi bi-exclamation-circle"></i> 2–3 days remaining (Use Soon)
+      </p>
+    </div>
+  </div>
+
+  <!-- 5. Critical Batches (0-1 days) -->
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="kpi-card kpi-critical">
+      <div class="kpi-header">
+        <span class="kpi-label">Critical Batches</span>
+        <div class="kpi-icon-box">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+        </div>
+      </div>
+      <div class="kpi-value" style="color: #EA580C;">{{ kpis.critical_batches }}</div>
+      <p class="kpi-subtext" style="color: #EA580C;">
+        <i class="bi bi-lightning-fill"></i> 0–1 day left (Immediate sale)
+      </p>
+    </div>
+  </div>
+
+  <!-- 6. Expired Batches -->
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="kpi-card kpi-expired">
+      <div class="kpi-header">
+        <span class="kpi-label">Expired Batches</span>
+        <div class="kpi-icon-box">
+          <i class="bi bi-x-octagon-fill"></i>
+        </div>
+      </div>
+      <div class="kpi-value text-danger">{{ kpis.expired_batches }}</div>
+      <p class="kpi-subtext text-danger">
+        <i class="bi bi-ban"></i> Expiry date passed
+      </p>
+    </div>
+  </div>
+
+  <!-- 7. Total Inventory Quantity -->
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="kpi-card kpi-neutral">
+      <div class="kpi-header">
+        <span class="kpi-label">Total Inventory Qty</span>
+        <div class="kpi-icon-box">
+          <i class="bi bi-stack"></i>
+        </div>
+      </div>
+      <div class="kpi-value">{{ "{:,}".format(kpis.total_inventory_qty) }}</div>
+      <p class="kpi-subtext">
+        <i class="bi bi-box-seam"></i> Total units across all active batches
+      </p>
+    </div>
+  </div>
+
+  <!-- 8. Estimated Expired Stock -->
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="kpi-card kpi-expired">
+      <div class="kpi-header">
+        <span class="kpi-label">Expired Stock Qty</span>
+        <div class="kpi-icon-box">
+          <i class="bi bi-trash3-fill"></i>
+        </div>
+      </div>
+      <div class="kpi-value text-danger">{{ "{:,}".format(kpis.estimated_expired_stock) }}</div>
+      <p class="kpi-subtext text-danger">
+        <i class="bi bi-exclamation-octagon"></i> Units awaiting formal disposal
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ANALYTICS CHARTS ROW -->
+<div class="row g-3 mb-4">
+  <!-- Category Distribution Doughnut -->
+  <div class="col-12 col-lg-4">
+    <div class="fp-card h-100">
+      <div class="fp-card-header">
+        <h3 class="fp-card-title">
+          <i class="bi bi-pie-chart text-success"></i> Category Distribution
+        </h3>
+        <span class="badge bg-light text-muted border">By Unit Stock</span>
+      </div>
+      <div class="fp-card-body d-flex flex-column justify-content-center" style="height: 300px; position: relative;">
+        <canvas id="categoryChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Freshness Status Bar Chart -->
+  <div class="col-12 col-lg-4">
+    <div class="fp-card h-100">
+      <div class="fp-card-header">
+        <h3 class="fp-card-title">
+          <i class="bi bi-bar-chart-steps text-success"></i> Freshness Classification
+        </h3>
+        <span class="badge bg-light text-muted border">Batch Breakdown</span>
+      </div>
+      <div class="fp-card-body" style="height: 300px; position: relative;">
+        <canvas id="freshnessChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Expiry Trends -->
+  <div class="col-12 col-lg-4">
+    <div class="fp-card h-100">
+      <div class="fp-card-header">
+        <h3 class="fp-card-title">
+          <i class="bi bi-graph-up-arrow text-success"></i> Monthly Expiry Timeline
+        </h3>
+        <span class="badge bg-light text-muted border">Scheduled Volume</span>
+      </div>
+      <div class="fp-card-body" style="height: 300px; position: relative;">
+        <canvas id="monthlyExpiryChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FEFO HIGHLIGHT & EXPIRY ACTION ROW -->
+<div class="row g-3 mb-4">
+  <!-- Quick FEFO Recommendations -->
+  <div class="col-12 col-lg-6">
+    <div class="fp-card h-100">
+      <div class="fp-card-header">
+        <h3 class="fp-card-title">
+          <i class="bi bi-arrow-down-up text-success"></i> FEFO Priority Recommendations
+        </h3>
+        <a href="{{ url_for('fefo') }}" class="btn btn-sm btn-link text-decoration-none text-success fw-bold p-0">
+          Full Queue <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+      <div class="fp-card-body p-0">
+        {% if fefo_preview %}
+          <div class="list-group list-group-flush">
+            {% for item in fefo_preview %}
+              {% set p1_batch = item.batches[0] %}
+              <div class="list-group-item p-3">
+                <div class="d-flex justify-content-between align-items-start mb-1 flex-wrap gap-1">
+                  <div>
+                    <h6 class="mb-0 fw-bold text-dark">{{ item.product_name }}</h6>
+                    <small class="text-muted">{{ item.category }} • {{ item.storage_type }}</small>
+                  </div>
+                  <span class="fefo-badge fefo-p1">
+                    <i class="bi bi-fire"></i> Priority 1
+                  </span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top flex-wrap gap-2">
+                  <div class="small">
+                    <strong>Batch {{ p1_batch.batch_number }}</strong> ({{ p1_batch.quantity }} units)
+                    <span class="text-muted ms-2">• Expires: {{ p1_batch.expiry_date }}</span>
+                  </div>
+                  <span class="badge-status {{ p1_batch.status_info.badge_class }}">
+                    {{ p1_batch.shelf_life_display }}
+                  </span>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox fs-2 d-block mb-2 text-secondary"></i>
+            No active batches currently queued for FEFO.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Batches Approaching Expiry (0-3 days) -->
+  <div class="col-12 col-lg-6">
+    <div class="fp-card h-100">
+      <div class="fp-card-header">
+        <h3 class="fp-card-title">
+          <i class="bi bi-bell-fill text-warning"></i> Approaching Expiry (0–3 Days)
+        </h3>
+        <a href="{{ url_for('alerts') }}" class="btn btn-sm btn-link text-decoration-none text-warning text-dark-emphasis fw-bold p-0">
+          View All Alerts <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+      <div class="fp-card-body p-0">
+        {% if approaching_batches %}
+          <div class="table-responsive">
+            <table class="table table-hover table-fp mb-0">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Batch ID</th>
+                  <th>Units</th>
+                  <th>Status</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for b in approaching_batches %}
+                  <tr>
+                    <td>
+                      <div class="fw-semibold text-dark">{{ b.product_name }}</div>
+                      <small class="text-muted">{{ b.category }}</small>
+                    </td>
+                    <td><code>{{ b.batch_number }}</code></td>
+                    <td><span class="badge bg-secondary-subtle text-secondary-emphasis">{{ b.quantity }}</span></td>
+                    <td>
+                      <span class="badge-status {{ b.status_info.badge_class }}">
+                        <i class="bi {{ b.status_info.icon }}"></i>
+                        {{ b.freshness_status }}
+                      </span>
+                    </td>
+                    <td class="text-end">
+                      <a href="{{ url_for('batch_details', batch_id=b.id) }}" class="btn btn-sm btn-outline-secondary" title="View details">
+                        <i class="bi bi-eye"></i>
+                      </a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-shield-check fs-2 d-block mb-2 text-success"></i>
+            No batches are within 0–3 days of expiry.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RECENT BATCHES TABLE -->
+<div class="row">
+  <div class="col-12">
+    <div class="fp-card">
+      <div class="fp-card-header">
+        <h3 class="fp-card-title">
+          <i class="bi bi-clock-history text-success"></i> Recently Registered Batches
+        </h3>
+        <a href="{{ url_for('inventory') }}" class="btn btn-fp-outline btn-sm">
+          <i class="bi bi-boxes"></i> View Full Inventory
+        </a>
+      </div>
+      <div class="fp-card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover table-fp mb-0">
+            <thead>
+              <tr>
+                <th>Batch Number</th>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Quantity</th>
+                <th>Packaging Date</th>
+                <th>Expiry Date</th>
+                <th>Shelf Life Status</th>
+                <th>Storage</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in recent_batches %}
+                <tr>
+                  <td>
+                    <a href="{{ url_for('batch_details', batch_id=b.id) }}" class="fw-bold text-decoration-none text-success">
+                      {{ b.batch_number }}
+                    </a>
+                  </td>
+                  <td>{{ b.product_name }}</td>
+                  <td><span class="badge bg-light text-dark border">{{ b.category }}</span></td>
+                  <td><strong>{{ b.quantity }}</strong></td>
+                  <td class="text-muted">{{ b.packaging_date }}</td>
+                  <td>{{ b.expiry_date }}</td>
+                  <td>
+                    <span class="badge-status {{ b.status_info.badge_class }}">
+                      <i class="bi {{ b.status_info.icon }}"></i>
+                      {{ b.freshness_status }}
+                    </span>
+                    <div class="small text-muted mt-1">{{ b.shelf_life_display }}</div>
+                  </td>
+                  <td>
+                    <span class="badge {% if b.storage_condition == 'Temperature Excursion' %}badge-storage-excursion{% elif b.storage_condition == 'Needs Inspection' %}badge-storage-inspection{% else %}badge-storage-normal{% endif %}">
+                      {{ b.storage_condition }}
+                    </span>
+                  </td>
+                  <td class="text-end">
+                    <div class="btn-group btn-group-sm">
+                      <a href="{{ url_for('batch_details', batch_id=b.id) }}" class="btn btn-outline-secondary" title="View Batch">
+                        <i class="bi bi-eye"></i>
+                      </a>
+                      <a href="{{ url_for('download_qr', batch_number=b.batch_number) }}" class="btn btn-outline-secondary" title="Download QR">
+                        <i class="bi bi-qr-code"></i>
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="9" class="text-center py-4 text-muted">
+                    No batches registered yet. <a href="{{ url_for('add_product_and_batch') }}">Register your first batch</a>.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
